@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -158,7 +159,15 @@ func (u *TaskUsecase) downloadFile(task *entity.Task, url string) error {
 		return fmt.Errorf("bad status: %s", resp.Status)
 	}
 
-	filename := fmt.Sprintf("%s_%s", uuid.New().String(), filepath.Base(url))
+	contentType := resp.Header.Get("Content-Type")
+	var ext string
+	if parts := strings.Split(contentType, "/"); len(parts) == 2 {
+		ext = parts[1]
+	} else {
+		ext = "bin"
+	}
+
+	filename := fmt.Sprintf("%s.%s", uuid.New().String(), ext)
 	path := filepath.Join(u.downloadDir, task.ID, filename)
 	os.MkdirAll(filepath.Dir(path), 0755)
 	file, err := os.Create(path)
